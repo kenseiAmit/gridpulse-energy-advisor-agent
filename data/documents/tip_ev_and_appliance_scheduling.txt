@@ -1,0 +1,22 @@
+Electric Vehicle, Pool Pump, and Major Appliance Cost & Savings Guide
+
+Optimizing flexible high-draw residential appliances delivers the fastest zero-capex return on investment (ROI) in a smart home. Below are typical power ratings, scheduling strategies, and savings benchmarks.
+
+Electric Vehicle (EV) Charging Optimization:
+- Typical Consumption: Daily commuting (30–40 miles) uses 10 to 14 kWh/day; a Level 2 home charger delivers 7.2 kW to 11.5 kW (240V, 30A–48A).
+- Dual-Window Strategy:
+  1. Solar-First Window (10:00 AM – 3:00 PM on sunny/partly cloudy days): Best when the vehicle is parked at home during the day. Charging directly from excess solar PV avoids retail grid imports completely.
+  2. Super-Off-Peak Grid Window (10:00 PM – 6:00 AM, especially 12:00 AM – 5:00 AM): Best when the car is away during daytime work hours or when tomorrow's forecast is cloudy/rainy. Rates are typically 60%–65% cheaper than evening peak rates ($0.09/kWh off-peak vs $0.25–$0.28/kWh peak) with zero demand charges.
+- Never plug in and charge immediately upon arriving home at 6:00 PM! Shifting 12 kWh/day of EV charging out of 6:00 PM–9:00 PM peak hours saves ~$2.00/day, or over $700/year.
+
+Dishwasher, Washing Machine, and Clothes Dryer Optimization:
+- Dishwasher: Uses ~1.2 to 1.8 kWh per load (more with heated dry). Running full loads only, selecting Eco mode, disabling heated dry (saves 15%–30% per cycle), and shifting from 7:00 PM peak ($0.27/kWh) to 10:30 PM off-peak ($0.09/kWh) or 1:00 PM solar hours cuts per-load cost by 65%–80% (~$0.25–$0.35 saved per load, or ~$90–$130/year for daily users).
+- Washing Machine: Uses ~0.4 to 1.5 kWh depending on water temperature. Switching from hot/warm to cold-water detergent cuts washer energy use by 75%–90%.
+- Electric Dryer: Draws 2.5 to 4.0 kW per load (~2.5–3.5 kWh/cycle). Spin clothes on high RPM in the washer first to extract water mechanically, clean the lint trap before every cycle, use moisture-sensor auto-dry instead of timed dry (saves ~15%), and run strictly during off-peak (after 10:00 PM or before 6:00 AM) or sunny midday hours. Line-drying heavy items saves 100% of dryer electricity.
+
+Pool Pump Weather-Based Scheduling:
+- Single-speed pool pumps draw 1.5–2.2 kW, whereas variable-speed pumps at filtration speeds draw 0.25–0.5 kW.
+- Weekly Weather Optimization: Algae growth and chlorine breakdown accelerate on hot, sunny days and slow down significantly on cool, cloudy days. Run primary filtration during peak solar irradiance hours (10:00 AM – 3:00 PM) on sunny days so rooftop solar powers the pump directly; on cooler/cloudy days, reduce runtime by 20%–30% (while maintaining at least 1 full pool turnover per day) and schedule during overnight off-peak hours (10:00 PM – 6:00 AM).
+
+Environmental Impact Calculation Reference:
+- On an average US regional grid, conserving 1 kWh of grid electricity (or replacing 1 kWh of fossil-peaker evening electricity with clean solar power) avoids approximately 0.40 kg (0.88 lbs) of CO2 emissions. Saving 10 kWh/day avoids ~1,460 kg (1.46 metric tons) of CO2 annually—equivalent to planting roughly 65 mature trees.

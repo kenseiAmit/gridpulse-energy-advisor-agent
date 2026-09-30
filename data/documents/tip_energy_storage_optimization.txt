@@ -1,0 +1,15 @@
+Energy Storage Optimization and Home Battery Arbitrage
+
+Home battery energy storage systems (BESS)—such as lithium iron phosphate (LFP) or NMC wall batteries (typically 10 kWh to 15 kWh usable capacity)—unlock major cost savings by decoupling solar generation timing from evening peak electricity consumption.
+
+Time-of-Use (TOU) Arbitrage Strategy:
+- Charge Window (10:00 AM – 3:30 PM or 10:00 PM – 6:00 AM): Prioritize charging the home battery from excess midday rooftop solar (effective marginal cost ~$0.00–$0.05/kWh). On cloudy winter days when solar production is insufficient to reach target state of charge (SoC), top up the battery during super-off-peak grid hours ($0.08–$0.10/kWh) if allowed by utility rules and if the peak-to-off-peak price spread exceeds 15% (to account for ~90% round-trip battery efficiency).
+- Discharge Window (4:00 PM – 10:00 PM Peak Hours): Configure the battery to "Time-Based Control" or "Peak Shaving" mode so it powers all household loads (lighting, cooking, refrigeration, HVAC coasting) during expensive evening peak pricing ($0.24–$0.30/kWh) and avoids utility demand charges.
+- Avoid Battery-to-EV Dumping During Peak: Do not drain a 13.5 kWh home battery into a 75 kWh EV battery unless during an outage; instead, schedule EV charging directly during solar midday surplus or overnight off-peak grid hours so the home battery remains available to cover high-priced 4:00 PM – 10:00 PM household loads.
+
+Battery Health, Reserve Settings, and Storm Prep:
+- Daily State of Charge (SoC) Band: Maintain a 20% backup reserve for daily cycling (cycling between 20% and 90%–100% depending on LFP vs NMC chemistry). LFP batteries tolerate occasional 100% charges well for cell balancing, whereas NMC batteries maximize longevity when held between 20% and 90% on routine days.
+- Severe Weather Reserve Boost: When weather forecasts indicate storms, high winds, or heavy rain that could cause grid outages, temporarily raise the backup reserve to 80%–100% 24 hours in advance.
+
+Storage Savings & ROI Estimation:
+- Daily Arbitrage Math: Shifting 10 kWh per day from evening peak ($0.26/kWh) to free excess solar ($0.00/kWh) or off-peak ($0.09/kWh) saves $1.70 to $2.60 per day, or roughly $620 to $950 per year in direct bill reductions—plus avoided demand charges ($15–$30/month) and outage resilience value.
