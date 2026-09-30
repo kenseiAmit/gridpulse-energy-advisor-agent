@@ -69,3 +69,62 @@ def seed_energy_database(db_path: str = "data/energy_data.db", days: int = 30) -
                     usage_count += 1
 
         session.bulk_save_objects(batch)
+        session.commit()
+    finally:
+        session.close()
+
+    rng_solar = random.Random(101)
+    weather_conditions = {
+        "sunny": {"multiplier": 1.0, "probability": 0.45},
+        "partly_cloudy": {"multiplier": 0.6, "probability": 0.30},
+        "cloudy": {"multiplier": 0.3, "probability": 0.15},
+        "rainy": {"multiplier": 0.1, "probability": 0.10},
+    }
+
+    solar_count = 0
+    session = db_manager.get_session()
+    try:
+        solar_batch = []
+        keys = list(weather_conditions.keys())
+        weights = [weather_conditions[w]["probability"] for w in keys]
+
+        for day in range(days + 1):
+            current_date = start_date + timedelta(days=day)
+            weather_choice = rng_solar.choices(keys, weights=weights, k=1)[0]
+            weather_multiplier = weather_conditions[weather_choice]["multiplier"]
+
+            for hour in range(24):
+                timestamp = current_date.replace(hour=hour, minute=0, second=0, microsecond=0)
+                if timestamp > now:
+                    continue
+
+                if 6 <= hour <= 18:
+                    hour_factor = 1.0 - abs(hour - 12) / 6.0
+                    base_generation = 5.0 * hour_factor
+                    generation = round(max(0.0, base_generation * weather_multiplier * rng_solar.uniform(0.85, 1.15)), 3)
+                    base_temp = 20.0 + rng_solar.uniform(-5.0, 5.0)
+                    temp_factor = 1.0 if 15.0 <= base_temp <= 35.0 else 0.9
+                    irradiance = round(800.0 * hour_factor * weather_multiplier if generation > 0 else 0.0, 1)
+
+                    solar_batch.append(
+                        SolarGeneration(
+                            timestamp=timestamp,
+                            generation_kwh=generation,
+                            weather_condition=weather_choice,
+                            temperature_c=round(base_temp * temp_factor, 1),
+                            solar_irradiance=irradiance,
+                        )
+                    )
+                    solar_count += 1
+
+        session.bulk_save_objects(solar_batch)
+        session.commit()
+    finally:
+        session.close()
+
+    return {"usage_records": usage_count, "solar_records": solar_count}
+
+
+if __name__ == "__main__":
+    counts = seed_energy_database()
+    print(f"Seeded {counts['usage_records']} EnergyUsage rows and {counts['solar_records']} SolarGeneration rows.")
