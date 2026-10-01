@@ -1,0 +1,19 @@
+HVAC Optimization Strategies for Smart Homes
+
+Heating, ventilation, and air conditioning (HVAC) typically accounts for 40% to 50% of residential electricity consumption. Strategic thermostat scheduling, pre-conditioning, and regular maintenance can reduce HVAC energy bills by 15% to 30% without sacrificing indoor comfort.
+
+Thermostat Setpoints and Setback Schedules:
+- Summer Cooling Baseline: Set your thermostat to 78°F (25.5°C) when at home and 82°F–85°F (28°C–29.5°C) when away. Every 1°F (0.5°C) increase above 72°F saves approximately 3% to 5% on cooling energy.
+- Winter Heating Baseline: Set your thermostat to 68°F (20°C) when awake at home and lower it to 60°F–62°F (15.5°C–16.5°C) while sleeping or away for more than 4 hours.
+- Heat Pump Setback Caution: If your home uses an electric heat pump with auxiliary resistance heat strips, limit temperature setbacks and recovery steps to 2°F–3°F at a time (or enable Smart Recovery) so inefficient auxiliary heat strips (which use 2x–3x more electricity) do not engage.
+
+Pre-Cooling and Peak Price Spike Response:
+- Pre-Cooling Before Afternoon Price Spikes: On hot afternoons or days when Time-of-Use (TOU) peak rates apply (typically 4:00 PM to 9:00 PM or 10:00 PM), pre-cool the home by lowering the thermostat to 72°F–74°F (22°C–23.5°C) between 12:00 PM and 3:30 PM—ideally when rooftop solar generation is at its peak and electricity rates are lower.
+- Coasting Through Peak Hours: Once peak pricing begins (or during a Wednesday afternoon grid price spike), raise the thermostat setpoint to 80°F–82°F (26.5°C–28°C). Your home's thermal mass acts like a thermal battery, keeping indoor temperatures comfortable while reducing peak AC runtime by 50% to 80%.
+- Ceiling Fan Synergy: Run ceiling fans counterclockwise in summer while rooms are occupied. The wind-chill effect makes rooms feel 4°F (2.2°C) cooler, allowing an 80°F–82°F thermostat setting to feel like 76°F–78°F while drawing only 30–50 watts per fan compared to 2,500–3,500 watts for central AC. Turn fans off in unoccupied rooms.
+
+Zoning, Airflow, and Preventive Maintenance:
+- Air Filter Replacement: Inspect HVAC filters monthly and replace every 1 to 3 months. Replacing a clogged filter reduces HVAC energy consumption by 5% to 15%.
+- Duct Sealing and Insulation: Leaky ducts in attics or crawlspaces can lose 20% to 30% of conditioned air. Sealing ducts with mastic sealant and insulating to R-6 or R-8 yields immediate efficiency gains.
+- Condenser Coil Care and Shading: Clean outdoor condenser coils annually and clear vegetation within 2 feet to ensure unobstructed heat rejection.
+- Smart Zoning and Room Sensors: Use remote room occupancy sensors so the HVAC targets occupied bedrooms at night and living spaces during the day rather than over-conditioning empty zones.

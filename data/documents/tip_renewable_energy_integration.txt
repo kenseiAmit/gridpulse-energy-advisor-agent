@@ -1,0 +1,20 @@
+Renewable Energy Integration and Solar Power Maximization
+
+For homes equipped with rooftop solar photovoltaic (PV) panels, maximizing direct solar self-consumption is often far more valuable than exporting excess power to the grid—especially under modern Time-of-Use (TOU) and net billing (NEM) tariffs where retail import rates ($0.15–$0.30/kWh) exceed grid export credits ($0.04–$0.08/kWh).
+
+Understanding the Solar Generation Curve:
+- Solar panels generate electricity exclusively during daylight hours (roughly 6:00 AM to 6:00 PM), following a bell curve that peaks around solar noon (11:00 AM to 2:00 PM).
+- Approximately 65% to 75% of daily solar energy is produced in the 5-hour window between 10:00 AM and 3:00 PM.
+- Weather strongly modulates output: compared to a clear sunny day (100% baseline, ~750–950 W/m² peak irradiance), partly cloudy skies typically yield 55%–65% output, overcast cloudy days yield 20%–35%, and rainy days yield 10%–15%.
+
+Load Shifting for Maximum Solar Self-Consumption:
+- Stagger High-Wattage Loads Instead of Stacking: A typical 5 kW to 8 kW residential solar array outputs 3.5 kW to 6.5 kW during sunny midday hours. Instead of running the EV charger (7.2 kW), dryer (3.0 kW), and dishwasher (1.5 kW) simultaneously—which exceeds solar output and pulls expensive grid power—stagger appliances sequentially across the 10:00 AM – 3:30 PM solar window:
+  1. 10:00 AM – 11:30 AM: Washing machine (cold water) + pool pump filtration.
+  2. 11:30 AM – 2:30 PM: Modulated EV charging (set EV amperage to 16A–24A / 3.8–5.7 kW to match live solar surplus) or pre-cooling HVAC.
+  3. 2:00 PM – 3:30 PM: Dishwasher on Eco mode (skip heated dry).
+- Weather-Adaptive Scheduling: Check the multi-day weather forecast before scheduling flexible weekly loads (such as EV top-ups, deep laundry batches, or extended pool pump cycles). Shift discretionary kilowatt-hours onto sunny days when free solar surplus is abundant, and defer loads to overnight off-peak grid hours (10:00 PM – 6:00 AM) on cloudy or rainy days.
+
+Solar Array Efficiency and Maintenance:
+- Panel Cleaning: Dust, pollen, and bird droppings can reduce solar output by 5% to 15% in dry summer climates. Rinse panels early in the morning once or twice a year.
+- Temperature Coefficient Awareness: Solar panels operate most efficiently on cool, bright sunny days (around 15°C–25°C). Extreme roof heat above 35°C slightly trims voltage efficiency by ~0.3%–0.4% per °C.
+- Inverter & String Monitoring: Review daily generation kWh against expected irradiance weekly to catch shading from growing tree branches or microinverter faults early.

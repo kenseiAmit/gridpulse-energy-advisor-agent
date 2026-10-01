@@ -1,0 +1,18 @@
+Seasonal Energy Management Guide
+
+Household energy demand shifts dramatically across seasons. Adapting device schedules, building envelope habits, and HVAC settings to seasonal weather patterns reduces year-round energy consumption by 15% to 25%.
+
+Summer Energy Management (Cooling & Peak Demand):
+- Block Solar Heat Gain: Close south- and west-facing blinds, cellular shades, or blackout curtains between 11:00 AM and 6:00 PM. Window coverings cut solar heat gain by up to 45%–60%, directly lowering afternoon AC load.
+- Shift Heat-Generating Chores Out of Afternoon Hours: Running ovens, electric clothes dryers, and heated-dry dishwashers during hot afternoons releases waste heat indoors, forcing the air conditioner to work harder. Cook with air fryers, microwaves, or outdoor grills, and run laundry/dishwashers in the early morning or after 10:00 PM.
+- Nighttime Natural Flushing: When outdoor nighttime temperatures drop below 68°F (20°C) with low humidity, open windows or run a whole-house fan in the early morning (5:00 AM – 7:30 AM) to pre-cool structural mass naturally before sealing the house for the day.
+
+Winter Energy Management (Heating & Hot Water):
+- Harness Free Passive Solar Heating: Open south-facing curtains from 9:00 AM to 4:00 PM on sunny winter days to warm indoor floors and walls naturally, then close insulated curtains at dusk to trap heat overnight.
+- Reverse Ceiling Fans Clockwise: Set ceiling fans to spin clockwise on their lowest speed in winter. This gently pushes rising warm air pooled near the ceiling back down into the living space without creating a cold draft, saving up to 10% on heating costs.
+- Cold-Weather Water Heating & Envelope Care: Incoming cold municipal water makes water heaters work harder in winter. Insulate the first 6 feet of hot and cold pipes, keep the tank set to 120°F (49°C), wash laundry exclusively in cold water (90% of washer energy goes to heating water), and seal window/door drafts with weatherstripping.
+- Winter EV Efficiency: Cold temperatures reduce EV battery efficiency and increase cabin heating loads. Pre-condition the EV cabin while still plugged into shore power during off-peak morning hours (e.g., 5:30 AM before 6:00 AM rate rise) so battery range and low-cost electricity are preserved.
+
+Spring and Autumn Shoulder-Season Optimization:
+- Disable Auto-Changeover Deadband Fights: Avoid tight HVAC "Heat/Cool Auto" bands (e.g., 70°F–72°F) that heat in the morning and air-condition in the afternoon on the same day. Widen the deadband to 66°F heating / 78°F cooling or turn HVAC off completely during mild 60°F–75°F weather.
+- Seasonal Tune-Ups: Schedule heat pump / AC coil cleaning in spring and heating/duct inspections in autumn before extreme temperatures arrive.

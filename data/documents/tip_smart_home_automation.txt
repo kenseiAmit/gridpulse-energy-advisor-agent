@@ -1,0 +1,20 @@
+Smart Home Automation Tips for Energy Efficiency
+
+Automating residential devices removes human guesswork and ensures energy-intensive loads consistently run during the lowest-cost and cleanest electricity windows. Whole-home automation typically cuts total household electricity consumption by 10% to 22%.
+
+Automated Time-of-Use (TOU) Rate Routines:
+- Program a daily "Peak Protection" scene that triggers 5 minutes before utility peak hours (e.g., at 3:55 PM): raise cooling setpoints by 3°F–4°F, pause electric vehicle (EV) charging, disable electric dryer/dishwasher heated cycles, and switch home battery storage to self-consumption mode.
+- Program an "Off-Peak & Solar" automation window: trigger delayed-start appliances (dishwashers, washing machines, water heater boost cycles) either overnight during super-off-peak rates (10:00 PM – 6:00 AM) or midday (10:00 AM – 3:00 PM) when solar PV output exceeds household base load.
+
+Eliminating Phantom Loads (Vampire Power):
+- Standby electronics—TVs, gaming consoles, soundbars, desktop monitors, coffee makers, and cable boxes—can account for 5% to 10% of residential electricity use (roughly 400–800 kWh per year, or $50–$120 annually).
+- Install smart plugs or smart power strips with energy monitoring on entertainment centers and home offices. Schedule automatic shutoff from 11:30 PM to 6:30 AM and when geofencing detects all occupants have left home.
+
+Occupancy, Geofencing, and Smart Lighting:
+- Enable smartphone geofencing on smart thermostats and lighting hubs so HVAC automatically enters Eco/Away mode within 15 minutes of the home becoming unoccupied, saving 10% to 15% on heating and cooling.
+- Replace all remaining halogen or incandescent bulbs with dimmable ENERGY STAR LEDs (using 75%–85% less power) and set default dimmer scenes to 70%–80% brightness, which is nearly indistinguishable to the human eye while extending bulb life and saving an extra 15%–20% lighting energy.
+- Use motion/vacancy sensors in bathrooms, garages, hallways, and laundry rooms so lights never stay on accidentally.
+
+Smart Water Heater and Pool Pump Automation:
+- Equip electric or heat-pump water heaters with a smart controller: heat water to 125°F–130°F during midday solar surplus or off-peak hours, then coast at 115°F–120°F during evening peak pricing without running heating elements.
+- Automate pool filtration with a smart variable-speed pump timer: run at low RPM (consuming 200–350 W instead of 1,800–2,200 W for single-speed pumps, up to 70%–80% energy savings) during sunny midday hours when solar generation covers the load or overnight during off-peak tariffs.
