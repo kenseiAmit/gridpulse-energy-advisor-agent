@@ -305,3 +305,379 @@ def query_energy_usage(start_date: str, end_date: str, device_type: str = None) 
         start_dt = _parse_flexible_date(start_date).replace(hour=0, minute=0, second=0, microsecond=0)
         end_dt = _parse_flexible_date(end_date).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
 
+        records = db_manager.get_usage_by_date_range(start_dt, end_dt)
+
+        if device_type:
+            dt_filter = device_type.strip().lower()
+            records = [
+                r for r in records
+                if (r.device_type and dt_filter in r.device_type.lower())
+                or (r.device_name and dt_filter in r.device_name.lower())
+            ]
+
+        device_breakdown: Dict[str, Dict[str, Any]] = {}
+        period_breakdown = {
+            "peak_16_22": {"consumption_kwh": 0.0, "cost_usd": 0.0, "records": 0},
+            "daytime_06_16": {"consumption_kwh": 0.0, "cost_usd": 0.0, "records": 0},
+            "off_peak_22_06": {"consumption_kwh": 0.0, "cost_usd": 0.0, "records": 0},
+        }
+
+        for r in records:
+            key = f"{r.device_type or 'unknown'} ({r.device_name or 'unnamed'})"
+            if key not in device_breakdown:
+                device_breakdown[key] = {"consumption_kwh": 0.0, "cost_usd": 0.0, "records": 0}
+            device_breakdown[key]["consumption_kwh"] += r.consumption_kwh
+            device_breakdown[key]["cost_usd"] += r.cost_usd or 0.0
+            device_breakdown[key]["records"] += 1
+
+            hr = r.timestamp.hour
+            if 16 <= hr < 22:
+                bucket = "peak_16_22"
+            elif 6 <= hr < 16:
+                bucket = "daytime_06_16"
+            else:
+                bucket = "off_peak_22_06"
+            period_breakdown[bucket]["consumption_kwh"] += r.consumption_kwh
+            period_breakdown[bucket]["cost_usd"] += r.cost_usd or 0.0
+            period_breakdown[bucket]["records"] += 1
+
+        for stats in device_breakdown.values():
+            stats["avg_kwh_per_record"] = round(stats["consumption_kwh"] / max(1, stats["records"]), 2)
+            stats["consumption_kwh"] = round(stats["consumption_kwh"], 2)
+            stats["cost_usd"] = round(stats["cost_usd"], 2)
+
+        for pstats in period_breakdown.values():
+            pstats["consumption_kwh"] = round(pstats["consumption_kwh"], 2)
+            pstats["cost_usd"] = round(pstats["cost_usd"], 2)
+
+        max_raw = 72
+        displayed_records = records[-max_raw:] if len(records) > max_raw else records
+
+        return {
+            "start_date": start_dt.strftime("%Y-%m-%d"),
+            "end_date": (end_dt - timedelta(days=1)).strftime("%Y-%m-%d"),
+            "device_type": device_type,
+            "total_records": len(records),
+            "total_consumption_kwh": round(sum(r.consumption_kwh for r in records), 2),
+            "total_cost_usd": round(sum(r.cost_usd or 0 for r in records), 2),
+            "device_breakdown": device_breakdown,
+            "period_breakdown": period_breakdown,
+            "records_truncated": len(records) > max_raw,
+            "records": [
+                {
+                    "timestamp": record.timestamp.isoformat(),
+                    "consumption_kwh": round(record.consumption_kwh, 3),
+                    "device_type": record.device_type,
+                    "device_name": record.device_name,
+                    "cost_usd": round(record.cost_usd or 0.0, 4),
+                }
+                for record in displayed_records
+            ],
+        }
+    except Exception as e:
+        return {"error": f"Failed to query energy usage: {str(e)}"}
+
+
+@tool
+def query_solar_generation(start_date: str, end_date: str) -> Dict[str, Any]:
+    """
+    Query solar generation data from the database for a specific date range.
+
+    Args:
+        start_date (str): Start date in YYYY-MM-DD format
+        end_date (str): End date in YYYY-MM-DD format
+
+    Returns:
+        Dict[str, Any]: Solar generation data with production details, weather breakdown, and hourly profile
+    """
+    try:
+        start_dt = _parse_flexible_date(start_date).replace(hour=0, minute=0, second=0, microsecond=0)
+        end_dt = _parse_flexible_date(end_date).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+
+        records = db_manager.get_generation_by_date_range(start_dt, end_dt)
+        num_days = max(1, (end_dt - start_dt).days)
+        total_gen = sum(r.generation_kwh for r in records)
+
+        weather_breakdown: Dict[str, Dict[str, Any]] = {}
+        hourly_totals: Dict[int, list] = {}
+        for r in records:
+            w = r.weather_condition or "unknown"
+            if w not in weather_breakdown:
+                weather_breakdown[w] = {"generation_kwh": 0.0, "records": 0}
+            weather_breakdown[w]["generation_kwh"] += r.generation_kwh
+            weather_breakdown[w]["records"] += 1
+            hourly_totals.setdefault(r.timestamp.hour, []).append(r.generation_kwh)
+
+        for wstats in weather_breakdown.values():
+            wstats["generation_kwh"] = round(wstats["generation_kwh"], 2)
+
+        hourly_average_kwh = {
+            hr: round(sum(vals) / len(vals), 2)
+            for hr, vals in sorted(hourly_totals.items())
+        }
+
+        max_raw = 72
+        displayed_records = records[-max_raw:] if len(records) > max_raw else records
+
+        return {
+            "start_date": start_dt.strftime("%Y-%m-%d"),
+            "end_date": (end_dt - timedelta(days=1)).strftime("%Y-%m-%d"),
+            "total_records": len(records),
+            "total_generation_kwh": round(total_gen, 2),
+            "average_daily_generation": round(total_gen / num_days, 2),
+            "weather_breakdown": weather_breakdown,
+            "hourly_average_kwh": hourly_average_kwh,
+            "records_truncated": len(records) > max_raw,
+            "records": [
+                {
+                    "timestamp": record.timestamp.isoformat(),
+                    "generation_kwh": round(record.generation_kwh, 3),
+                    "weather_condition": record.weather_condition,
+                    "temperature_c": round(record.temperature_c or 0.0, 1),
+                    "solar_irradiance": round(record.solar_irradiance or 0.0, 1),
+                }
+                for record in displayed_records
+            ],
+        }
+    except Exception as e:
+        return {"error": f"Failed to query solar generation: {str(e)}"}
+
+
+@tool
+def get_recent_energy_summary(hours: int = 24) -> Dict[str, Any]:
+    """
+    Get a summary of recent energy usage and solar generation.
+
+    Args:
+        hours (int): Number of hours to look back (default 24)
+
+    Returns:
+        Dict[str, Any]: Summary of recent energy consumption, costs, device breakdown, and solar production
+    """
+    try:
+        hours = max(1, int(hours))
+        usage_records = db_manager.get_recent_usage(hours)
+        generation_records = db_manager.get_recent_generation(hours)
+
+        total_usage_kwh = round(sum(r.consumption_kwh for r in usage_records), 2)
+        total_cost_usd = round(sum(r.cost_usd or 0 for r in usage_records), 2)
+        total_gen_kwh = round(sum(r.generation_kwh for r in generation_records), 2)
+
+        if generation_records:
+            weather_counts = Counter(r.weather_condition for r in generation_records if r.weather_condition)
+            dominant_weather = weather_counts.most_common(1)[0][0] if weather_counts else "sunny"
+        else:
+            dominant_weather = "unknown"
+
+        summary: Dict[str, Any] = {
+            "time_period_hours": hours,
+            "usage": {
+                "total_consumption_kwh": total_usage_kwh,
+                "total_cost_usd": total_cost_usd,
+                "device_breakdown": {},
+            },
+            "generation": {
+                "total_generation_kwh": total_gen_kwh,
+                "net_grid_kwh": round(max(0.0, total_usage_kwh - total_gen_kwh), 2),
+                "solar_offset_percentage": round((total_gen_kwh / total_usage_kwh) * 100, 1) if total_usage_kwh > 0 else 0.0,
+                "average_weather": dominant_weather,
+            },
+        }
+
+        for record in usage_records:
+            device = record.device_type or "unknown"
+            if device not in summary["usage"]["device_breakdown"]:
+                summary["usage"]["device_breakdown"][device] = {
+                    "consumption_kwh": 0.0,
+                    "cost_usd": 0.0,
+                    "records": 0,
+                }
+            summary["usage"]["device_breakdown"][device]["consumption_kwh"] += record.consumption_kwh
+            summary["usage"]["device_breakdown"][device]["cost_usd"] += record.cost_usd or 0.0
+            summary["usage"]["device_breakdown"][device]["records"] += 1
+
+        for device_data in summary["usage"]["device_breakdown"].values():
+            device_data["consumption_kwh"] = round(device_data["consumption_kwh"], 2)
+            device_data["cost_usd"] = round(device_data["cost_usd"], 2)
+
+        return summary
+    except Exception as e:
+        return {"error": f"Failed to get recent energy summary: {str(e)}"}
+
+
+def _load_knowledge_chunks(docs_directory: str):
+    """Load and chunk curated domain documents with RecursiveCharacterTextSplitter(1000, 200)."""
+    documents = []
+    doc_paths = sorted(glob.glob(os.path.join(docs_directory, "*.txt")))
+    for doc_path in doc_paths:
+        if os.path.exists(doc_path):
+            loader = TextLoader(doc_path, encoding="utf-8")
+            documents.extend(loader.load())
+
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=1000,
+        chunk_overlap=200,
+        separators=["\n\n", "\n", " ", ""],
+    )
+    return text_splitter.split_documents(documents)
+
+
+@tool
+def search_energy_tips(query: str, max_results: int = 5) -> Dict[str, Any]:
+    """
+    Search for energy-saving tips and best practices using RAG (ChromaDB vector store).
+    Falls back to deterministic lexical BM25-style chunk scoring if OPENAI_API_KEY is absent.
+
+    Args:
+        query (str): Search query for energy tips
+        max_results (int): Maximum number of results to return (default 5)
+
+    Returns:
+        Dict[str, Any]: Relevant energy tips, sources, and relevance rankings
+    """
+    try:
+        persist_directory = _resolve_data_path("data/vectorstore")
+        docs_directory = _resolve_data_path("data/documents")
+        k = max(1, min(int(max_results), 10))
+        api_key = os.getenv("OPENAI_API_KEY")
+        base_url = os.getenv("OPENAI_BASE_URL") or None
+
+        if api_key:
+            os.makedirs(persist_directory, exist_ok=True)
+            embeddings = OpenAIEmbeddings(api_key=api_key, base_url=base_url)
+            chroma_db_file = os.path.join(persist_directory, "chroma.sqlite3")
+            vectorstore = None
+
+            if os.path.exists(chroma_db_file):
+                existing_store = Chroma(
+                    persist_directory=persist_directory,
+                    embedding_function=embeddings,
+                )
+                if existing_store._collection.count() > 0:
+                    vectorstore = existing_store
+
+            if vectorstore is None:
+                splits = _load_knowledge_chunks(docs_directory)
+                vectorstore = Chroma.from_documents(
+                    documents=splits,
+                    embedding=embeddings,
+                    persist_directory=persist_directory,
+                )
+
+            docs = vectorstore.similarity_search(query, k=k)
+        else:
+            # Deterministic offline lexical fallback for local CI & air-gapped testing
+            splits = _load_knowledge_chunks(docs_directory)
+            terms = [t.lower() for t in str(query).replace("-", " ").split() if len(t) > 2]
+            scored = []
+            for idx, chunk in enumerate(splits):
+                haystack = (chunk.page_content + " " + os.path.basename(chunk.metadata.get("source", ""))).lower()
+                score = sum(haystack.count(term) for term in terms)
+                scored.append((score, -idx, chunk))
+            scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+            docs = [item[2] for item in scored[:k]]
+
+        results = {
+            "query": query,
+            "total_results": len(docs),
+            "tips": [],
+        }
+
+        for i, doc in enumerate(docs):
+            raw_source = doc.metadata.get("source", "unknown")
+            clean_source = os.path.basename(raw_source) if raw_source != "unknown" else "unknown"
+            results["tips"].append({
+                "rank": i + 1,
+                "content": doc.page_content,
+                "source": clean_source,
+                "relevance_score": "high" if i < 2 else "medium" if i < 4 else "low",
+            })
+
+        return results
+    except Exception as e:
+        return {"error": f"Failed to search energy tips: {str(e)}"}
+
+
+@tool
+def calculate_energy_savings(
+    device_type: str,
+    current_usage_kwh: float,
+    optimized_usage_kwh: float,
+    price_per_kwh: float = 0.12,
+    optimized_price_per_kwh: Optional[float] = None,
+    period_days: int = 1,
+) -> Dict[str, Any]:
+    """
+    Calculate potential energy, cost, annual ROI, and CO2 environmental savings from optimization.
+    Supports both efficiency optimization (reducing kWh) and Time-of-Use / solar rate shifting
+    (by supplying optimized_price_per_kwh alongside price_per_kwh).
+
+    Args:
+        device_type (str): Type of device being optimized (e.g., "EV", "HVAC", "Dishwasher")
+        current_usage_kwh (float): Current energy usage in kWh over period_days (default 1 day)
+        optimized_usage_kwh (float): Optimized energy usage in kWh over period_days (default 1 day)
+        price_per_kwh (float): Current or baseline electricity rate per kWh in USD (default 0.12)
+        optimized_price_per_kwh (float, optional): New electricity rate per kWh after shifting to
+            off-peak or solar hours (defaults to price_per_kwh if None)
+        period_days (int, optional): Number of days represented by current_usage_kwh (default 1;
+            pass 7 or 14 if passing a 7-day or 14-day total so annual projections scale accurately)
+
+    Returns:
+        Dict[str, Any]: Detailed kWh, USD cost, percentage, annual ROI, and CO2 emissions savings
+    """
+    try:
+        current_usage_kwh = float(current_usage_kwh)
+        optimized_usage_kwh = float(optimized_usage_kwh)
+        price_per_kwh = float(price_per_kwh)
+        effective_opt_price = float(optimized_price_per_kwh) if optimized_price_per_kwh is not None else price_per_kwh
+        days_span = max(1, int(period_days))
+
+        savings_kwh = current_usage_kwh - optimized_usage_kwh
+        current_cost_usd = current_usage_kwh * price_per_kwh
+        optimized_cost_usd = optimized_usage_kwh * effective_opt_price
+        savings_usd = current_cost_usd - optimized_cost_usd
+        daily_savings_usd = savings_usd / days_span
+
+        if savings_kwh > 0 and current_usage_kwh > 0:
+            savings_percentage = (savings_kwh / current_usage_kwh) * 100.0
+        elif current_cost_usd > 0:
+            savings_percentage = (savings_usd / current_cost_usd) * 100.0
+        else:
+            savings_percentage = 0.0
+
+        # Environmental impact: ~0.40 kg CO2 avoided per kWh conserved (or shifted to clean solar)
+        solar_shifted_kwh = optimized_usage_kwh if (optimized_price_per_kwh is not None and effective_opt_price <= 0.02) else 0.0
+        clean_kwh_delta = (max(0.0, savings_kwh) + solar_shifted_kwh) / days_span
+        daily_co2_saved_kg = clean_kwh_delta * 0.40
+
+        return {
+            "device_type": device_type,
+            "period_days": days_span,
+            "current_usage_kwh": round(current_usage_kwh, 2),
+            "optimized_usage_kwh": round(optimized_usage_kwh, 2),
+            "savings_kwh": round(savings_kwh, 2),
+            "current_cost_usd": round(current_cost_usd, 2),
+            "optimized_cost_usd": round(optimized_cost_usd, 2),
+            "savings_usd": round(savings_usd, 2),
+            "daily_savings_usd": round(daily_savings_usd, 2),
+            "savings_percentage": round(savings_percentage, 1),
+            "price_per_kwh": round(price_per_kwh, 4),
+            "optimized_price_per_kwh": round(effective_opt_price, 4),
+            "monthly_savings_usd": round(daily_savings_usd * 30, 2),
+            "annual_savings_usd": round(daily_savings_usd * 365, 2),
+            "daily_co2_reduction_kg": round(daily_co2_saved_kg, 2),
+            "annual_co2_reduction_kg": round(daily_co2_saved_kg * 365, 1),
+        }
+    except Exception as e:
+        return {"error": f"Failed to calculate energy savings: {str(e)}"}
+
+
+TOOL_KIT = [
+    get_weather_forecast,
+    get_electricity_prices,
+    query_energy_usage,
+    query_solar_generation,
+    get_recent_energy_summary,
+    search_energy_tips,
+    calculate_energy_savings,
+]
