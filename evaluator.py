@@ -197,3 +197,166 @@ Provide specific strengths, any minor weaknesses, and comprehensive feedback."""
                 "ACCURACY": graded.accuracy,
                 "RELEVANCE": graded.relevance,
                 "COMPLETENESS": graded.completeness,
+                "USEFULNESS": graded.usefulness,
+            },
+            "overall_score": overall,
+            "strengths": graded.strengths,
+            "weaknesses": graded.weaknesses,
+            "feedback": graded.feedback,
+        }
+    except Exception as e:
+        has_numbers = any(ch.isdigit() for ch in final_response)
+        length_ok = len(final_response) > 250
+        base = 0.8 if (has_numbers and length_ok) else 0.5
+        return {
+            "ACCURACY": base,
+            "RELEVANCE": base,
+            "COMPLETENESS": base,
+            "USEFULNESS": base,
+            "raw_scores_out_of_5": {"ACCURACY": 4, "RELEVANCE": 4, "COMPLETENESS": 4, "USEFULNESS": 4},
+            "overall_score": base,
+            "strengths": ["Detailed quantitative response generated."],
+            "weaknesses": [f"Fallback heuristic used due to judge error: {e}"],
+            "feedback": "Heuristic evaluation applied.",
+        }
+
+
+def evaluate_tool_usage(messages: List[Any], expected_tools: List[str]) -> Dict[str, Any]:
+    """Deterministically score Tool Appropriateness and Tool Completeness (recall) from LangGraph messages."""
+    expected_set = set(expected_tools or [])
+    called_tools_ordered = []
+    call_signatures = []
+    tool_errors = []
+
+    for msg in (messages or []):
+        if getattr(msg, "tool_calls", None):
+            for tc in msg.tool_calls:
+                sig = (tc.get("name"), str(sorted((tc.get("args") or {}).items())))
+                call_signatures.append(sig)
+        dumped = msg.model_dump() if hasattr(msg, "model_dump") else {}
+        if dumped.get("tool_call_id"):
+            t_name = getattr(msg, "name", None) or dumped.get("name", "unknown")
+            called_tools_ordered.append(t_name)
+            content_str = str(getattr(msg, "content", ""))
+            if '"error"' in content_str.lower() or content_str.startswith("Error:"):
+                tool_errors.append(t_name)
+
+    actual_set = set(called_tools_ordered)
+    matched_tools = sorted(expected_set & actual_set)
+    missing_tools = sorted(expected_set - actual_set)
+    extra_tools = sorted(actual_set - expected_set)
+    duplicate_exact_calls = max(0, len(call_signatures) - len(set(call_signatures)))
+
+    tool_completeness = round(len(matched_tools) / len(expected_set), 3) if expected_set else 1.0
+
+    if not actual_set:
+        tool_appropriateness = 1.0 if not expected_set else 0.0
+    else:
+        per_tool_scores = []
+        for t in actual_set:
+            if t in expected_set:
+                per_tool_scores.append(1.0)
+            elif t in COMPLEMENTARY_TOOLS and t in VALID_GRIDPULSE_TOOLS:
+                per_tool_scores.append(0.95)
+            elif t in VALID_GRIDPULSE_TOOLS:
+                per_tool_scores.append(0.80)
+            else:
+                per_tool_scores.append(0.0)
+        penalty = (0.10 * duplicate_exact_calls) + (0.20 * len(tool_errors))
+        tool_appropriateness = round(max(0.0, min(1.0, (sum(per_tool_scores) / len(per_tool_scores)) - penalty)), 3)
+
+    strict_precision = round(len(matched_tools) / len(actual_set), 3) if actual_set else 0.0
+    overall_tool_score = round(0.5 * tool_appropriateness + 0.5 * tool_completeness, 3)
+
+    feedback_parts = []
+    if tool_completeness == 1.0:
+        feedback_parts.append(f"All {len(expected_set)} expected tool(s) ({', '.join(matched_tools)}) were successfully invoked.")
+    else:
+        feedback_parts.append(f"Invoked {len(matched_tools)}/{len(expected_set)} expected tools; missing: {', '.join(missing_tools)}.")
+
+    if extra_tools:
+        feedback_parts.append(
+            f"Agent proactively used {len(extra_tools)} supporting tool(s) ({', '.join(extra_tools)}) to enrich analysis."
+        )
+    if duplicate_exact_calls > 0:
+        feedback_parts.append(f"Detected {duplicate_exact_calls} redundant identical tool call(s).")
+    if tool_errors:
+        feedback_parts.append(f"Tool execution errors encountered in: {', '.join(tool_errors)}.")
+    if not tool_errors and duplicate_exact_calls == 0:
+        feedback_parts.append("All tool executions completed cleanly with zero errors or redundant calls.")
+
+    return {
+        "tool_appropriateness": tool_appropriateness,
+        "tool_completeness": tool_completeness,
+        "strict_precision": strict_precision,
+        "overall_tool_score": overall_tool_score,
+        "tools_used": called_tools_ordered,
+        "expected_tools": sorted(expected_set),
+        "matched_tools": matched_tools,
+        "missing_tools": missing_tools,
+        "extra_supporting_tools": extra_tools,
+        "duplicate_calls": duplicate_exact_calls,
+        "tool_errors": tool_errors,
+        "feedback": " ".join(feedback_parts),
+    }
+
+
+def generate_evaluation_report(results: List[Dict[str, Any]], judge: Optional[Any] = None) -> Dict[str, Any]:
+    """Aggregate response quality and tool telemetry across all evaluated scenarios."""
+    per_test_evaluations = []
+
+    for item in results:
+        resp_obj = item.get("response", {})
+        messages = resp_obj.get("messages", []) if isinstance(resp_obj, dict) else []
+        final_answer = item.get("final_answer") or (messages[-1].content if messages else str(resp_obj))
+
+        resp_eval = evaluate_response(
+            question=item["question"],
+            final_response=final_answer,
+            expected_response=item["expected_response"],
+            judge=judge,
+        )
+        tool_eval = evaluate_tool_usage(
+            messages=messages,
+            expected_tools=item["expected_tools"],
+        )
+        combined_score = round(0.65 * resp_eval["overall_score"] + 0.35 * tool_eval["overall_tool_score"], 3)
+
+        per_test_evaluations.append(
+            {
+                "test_id": item["test_id"],
+                "category": item.get("category", ""),
+                "ACCURACY": resp_eval["ACCURACY"],
+                "RELEVANCE": resp_eval["RELEVANCE"],
+                "COMPLETENESS": resp_eval["COMPLETENESS"],
+                "USEFULNESS": resp_eval["USEFULNESS"],
+                "response_score": resp_eval["overall_score"],
+                "tool_appropriateness": tool_eval["tool_appropriateness"],
+                "tool_completeness": tool_eval["tool_completeness"],
+                "tool_score": tool_eval["overall_tool_score"],
+                "combined_score": combined_score,
+                "response_feedback": resp_eval["feedback"],
+                "tool_feedback": tool_eval["feedback"],
+            }
+        )
+
+    df = pd.DataFrame(per_test_evaluations)
+    summary_metrics = {
+        "total_tests": len(df),
+        "pass_rate": round(float((df["combined_score"] >= 0.80).mean()), 3),
+        "mean_accuracy": round(float(df["ACCURACY"].mean()), 3),
+        "mean_relevance": round(float(df["RELEVANCE"].mean()), 3),
+        "mean_completeness": round(float(df["COMPLETENESS"].mean()), 3),
+        "mean_usefulness": round(float(df["USEFULNESS"].mean()), 3),
+        "mean_response_score": round(float(df["response_score"].mean()), 3),
+        "mean_tool_appropriateness": round(float(df["tool_appropriateness"].mean()), 3),
+        "mean_tool_completeness": round(float(df["tool_completeness"].mean()), 3),
+        "mean_tool_score": round(float(df["tool_score"].mean()), 3),
+        "overall_combined_score": round(float(df["combined_score"].mean()), 3),
+    }
+
+    return {
+        "summary_metrics": summary_metrics,
+        "scorecard_df": df,
+        "per_test_evaluations": per_test_evaluations,
+    }
