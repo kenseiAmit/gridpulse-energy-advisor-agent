@@ -113,3 +113,118 @@ class Agent:
             f"Today: {today_str} | Tomorrow: {tomorrow_dt.strftime('%Y-%m-%d')} ({tomorrow_dt.strftime('%A')})\n"
             f"Upcoming 7-Day Calendar: {', '.join(upcoming_days)}\n"
             f"Historical Database Windows: Last 7 days = {past_7_str} to {today_str} | "
+            f"Last 14 days = {past_14_str} to {today_str} | Last 30 days = {past_30_str} to {today_str}\n"
+            f"Customer Context: {location_note}"
+        )
+
+    def _prepare_context_node(self, state: AgentState) -> Dict[str, Any]:
+        """Node 1: Enrich agent state with temporal calendar and customer context."""
+        enriched = self._build_temporal_and_location_context(state.get("context"))
+        return {"temporal_context": enriched, "error": None}
+
+    def _agent_node(self, state: AgentState) -> Dict[str, Any]:
+        """Node 2: Invoke the tool-enabled LLM with system prompt, context awareness, and error handling."""
+        try:
+            prompt_messages = [
+                SystemMessage(content=self.instructions),
+                SystemMessage(content=state.get("temporal_context") or self._build_temporal_and_location_context(state.get("context"))),
+                *state["messages"],
+            ]
+            ai_message = self.llm_with_tools.invoke(prompt_messages)
+            return {"messages": [ai_message]}
+        except Exception as e:
+            fallback = AIMessage(
+                content=(
+                    f"I encountered a temporary error while analyzing your energy request ({str(e)}). "
+                    "Please verify your API configuration or try your question again."
+                )
+            )
+            return {"messages": [fallback], "error": str(e)}
+
+    @staticmethod
+    def _should_continue(state: AgentState) -> Literal["tools", "end"]:
+        """Conditional edge router: execute tools if the LLM requested tool calls, else finish."""
+        if state.get("error"):
+            return "end"
+        messages = state.get("messages", [])
+        if not messages:
+            return "end"
+        last_message = messages[-1]
+        if getattr(last_message, "tool_calls", None):
+            return "tools"
+        return "end"
+
+    def _build_graph(self):
+        """Construct and compile the GridPulse Energy Advisor StateGraph."""
+        workflow = StateGraph(AgentState)
+
+        workflow.add_node("prepare_context", self._prepare_context_node)
+        workflow.add_node("agent", self._agent_node)
+        workflow.add_node("tools", ToolNode(self.tools, handle_tool_errors=True))
+
+        workflow.add_edge(START, "prepare_context")
+        workflow.add_edge("prepare_context", "agent")
+        workflow.add_conditional_edges(
+            "agent",
+            self._should_continue,
+            {
+                "tools": "tools",
+                "end": END,
+            },
+        )
+        workflow.add_edge("tools", "agent")
+
+        return workflow.compile()
+
+    def invoke(self, question: str, context: Optional[str] = None) -> Dict[str, Any]:
+        """Execute the compiled LangGraph StateGraph on a homeowner optimization query."""
+        if not question or not str(question).strip():
+            err_msg = "Please provide a valid energy optimization question."
+            return {
+                "messages": [AIMessage(content=err_msg)],
+                "error": "Empty question provided",
+            }
+
+        input_messages = []
+        if context and str(context).strip():
+            input_messages.append(("system", f"Active User Context: {context.strip()}"))
+        input_messages.append(("user", str(question).strip()))
+
+        try:
+            return self.graph.invoke(
+                input={
+                    "messages": input_messages,
+                    "context": context,
+                    "temporal_context": None,
+                    "error": None,
+                },
+                config={"recursion_limit": 25},
+            )
+        except Exception as e:
+            return {
+                "messages": [
+                    HumanMessage(content=str(question).strip()),
+                    AIMessage(content=f"Unable to complete energy analysis due to an unexpected error: {str(e)}"),
+                ],
+                "error": str(e),
+            }
+
+    def get_agent_tools(self):
+        """Return registered tool names."""
+        return [t.name for t in self.tools]
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="GridPulse Energy Advisor CLI")
+    parser.add_argument(
+        "--question",
+        default="When should I charge my electric car tomorrow to minimize cost and maximize solar power?",
+        help="Smart-home energy optimization question",
+    )
+    parser.add_argument("--context", default="Location: San Francisco, CA", help="Customer location/device context")
+    parser.add_argument("--model", default="gpt-4o-mini", help="OpenAI chat model")
+    args = parser.parse_args()
+
+    advisor = Agent(model=args.model)
+    result = advisor.invoke(question=args.question, context=args.context)
+    print(result["messages"][-1].content)
