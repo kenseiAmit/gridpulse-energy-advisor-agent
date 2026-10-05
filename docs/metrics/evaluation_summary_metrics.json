@@ -1,0 +1,49 @@
+{
+  "project": "GridPulse Energy Advisor (LangGraph + RAG + SQLite)",
+  "model": "gpt-4o-mini",
+  "python_version": "3.12",
+  "infrastructure_telemetry": {
+    "sqlite_energy_usage_records": 2208,
+    "sqlite_solar_generation_records": 400,
+    "rag_documents_indexed": 8,
+    "chromadb_vector_chunks": 30,
+    "agent_tools_count": 7,
+    "evaluation_scenarios_count": 12
+  },
+  "ablation_benchmark": {
+    "v1_baseline": {
+      "pass_rate_pct": 83.3,
+      "overall_combined_pct": 88.2,
+      "accuracy": 0.9,
+      "relevance": 0.983,
+      "completeness": 0.9,
+      "usefulness": 0.917,
+      "tool_appropriateness": 0.986,
+      "tool_completeness": 0.618
+    },
+    "v2_optimized": {
+      "pass_rate_pct": 100.0,
+      "overall_combined_pct": 95.8,
+      "accuracy": 0.983,
+      "relevance": 1.0,
+      "completeness": 0.967,
+      "usefulness": 0.95,
+      "tool_appropriateness": 0.984,
+      "tool_completeness": 0.868
+    },
+    "improvements": {
+      "pass_rate_delta_pp": "+16.7pp",
+      "overall_combined_delta_pp": "+7.6pp",
+      "accuracy_delta_pp": "+8.3pp",
+      "completeness_delta_pp": "+6.7pp",
+      "tool_completeness_delta_pp": "+25.0pp"
+    }
+  },
+  "execution_latency_seconds": {
+    "notebook_01_db_setup_total_s": 14.2,
+    "notebook_02_rag_setup_total_s": 21.5,
+    "notebook_03_12_agent_tests_s": 198.2,
+    "avg_latency_per_agent_query_s": 16.5,
+    "notebook_03_llm_judge_suite_s": 42.6
+  }
+}
