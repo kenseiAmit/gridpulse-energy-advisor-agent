@@ -202,3 +202,170 @@ def test_calculate_energy_savings_tou_shift_and_multiday_scaling():
         {
             "device_type": "EV + HVAC",
             "current_usage_kwh": 280.0,
+            "optimized_usage_kwh": 210.0,
+            "price_per_kwh": 0.20,
+            "period_days": 14,
+        }
+    )
+    assert two_week["savings_kwh"] == 70.0
+    assert two_week["savings_usd"] == 14.0
+    assert two_week["daily_savings_usd"] == 1.0
+    assert two_week["annual_savings_usd"] == 365.0
+
+
+# ---------------------------------------------------------------------------
+# 7. Compiled LangGraph StateGraph End-to-End Offline Tests
+# ---------------------------------------------------------------------------
+
+class DeterministicToolCallingLLM:
+    """Offline mock LLM driving real LangGraph prepare_context -> agent -> tools -> agent -> END."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def bind_tools(self, tools):
+        return self
+
+    def invoke(self, messages: List[Any]) -> AIMessage:
+        self.calls += 1
+        # Verify prepare_context injected Upcoming 7-Day Calendar
+        sys_texts = "\n".join(str(m.content) for m in messages if hasattr(m, "content"))
+        assert "Upcoming 7-Day Calendar:" in sys_texts
+
+        has_tool_result = any(getattr(m, "type", "") == "tool" for m in messages)
+        if not has_tool_result:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "id": "call_prices_1",
+                        "name": "get_electricity_prices",
+                        "args": {"date": "tomorrow"},
+                    },
+                    {
+                        "id": "call_savings_1",
+                        "name": "calculate_energy_savings",
+                        "args": {
+                            "device_type": "Dishwasher",
+                            "current_usage_kwh": 1.5,
+                            "optimized_usage_kwh": 1.5,
+                            "price_per_kwh": 0.27,
+                            "optimized_price_per_kwh": 0.09,
+                            "period_days": 1,
+                        },
+                    },
+                ],
+            )
+        return AIMessage(
+            content=(
+                "Run your dishwasher between 10:00 PM and 6:00 AM during super off-peak ($0.09/kWh vs $0.27/kWh peak) "
+                "to save $0.27 per cycle ($98.55/year)."
+            )
+        )
+
+
+def test_langgraph_agent_full_tool_loop_offline():
+    mock_llm = DeterministicToolCallingLLM()
+    advisor = Agent(instructions=GRIDPULSE_SYSTEM_PROMPT, llm=mock_llm)
+    assert set(advisor.get_agent_tools()) == VALID_GRIDPULSE_TOOLS
+
+    result = advisor.invoke(
+        question="How much can I save by running my dishwasher during off-peak hours?",
+        context="Location: Austin, TX",
+    )
+    assert result.get("error") is None
+    assert "Austin, TX" in result["temporal_context"]
+    assert "$98.55/year" in result["messages"][-1].content
+    assert mock_llm.calls == 2
+
+
+def test_langgraph_agent_empty_question_and_llm_error_handling():
+    advisor = Agent(llm=DeterministicToolCallingLLM())
+    empty_res = advisor.invoke("   ")
+    assert empty_res["error"] == "Empty question provided"
+
+    class FailingLLM:
+        def bind_tools(self, tools):
+            return self
+
+        def invoke(self, messages):
+            raise RuntimeError("Simulated upstream timeout")
+
+    err_agent = Agent(llm=FailingLLM())
+    err_res = err_agent.invoke("When should I charge my EV?")
+    assert "Simulated upstream timeout" in err_res["error"]
+    assert "temporary error" in err_res["messages"][-1].content
+
+
+# ---------------------------------------------------------------------------
+# 8. Evaluator & Published Metrics Verification Tests
+# ---------------------------------------------------------------------------
+
+def test_evaluate_tool_usage_scoring_and_penalties():
+    ai_call = AIMessage(
+        content="",
+        tool_calls=[
+            {"id": "1", "name": "get_electricity_prices", "args": {"date": "today"}},
+            {"id": "2", "name": "search_energy_tips", "args": {"query": "dishwasher"}},
+            {"id": "3", "name": "calculate_energy_savings", "args": {"device_type": "Dishwasher"}},
+        ],
+    )
+    msgs = [
+        HumanMessage(content="Dishwasher savings?"),
+        ai_call,
+        ToolMessage(content='{"summary": {}}', name="get_electricity_prices", tool_call_id="1"),
+        ToolMessage(content='{"tips": []}', name="search_energy_tips", tool_call_id="2"),
+        ToolMessage(content='{"savings_usd": 0.27}', name="calculate_energy_savings", tool_call_id="3"),
+        AIMessage(content="Save $0.27/load."),
+    ]
+    score = evaluate_tool_usage(msgs, ["get_electricity_prices", "search_energy_tips"])
+    assert score["tool_completeness"] == 1.0
+    assert score["tool_appropriateness"] >= 0.98
+    assert score["extra_supporting_tools"] == ["calculate_energy_savings"]
+
+
+def test_evaluate_response_and_report_aggregation():
+    class MockJudge:
+        def invoke(self, prompt: str) -> ResponseJudgeScores:
+            return ResponseJudgeScores(
+                accuracy=5,
+                relevance=5,
+                completeness=5,
+                usefulness=4,
+                strengths=["Exact TOU windows and USD ROI"],
+                weaknesses=["None"],
+                feedback="Strong quantitative recommendation.",
+            )
+
+    ai_call = AIMessage(
+        content="",
+        tool_calls=[{"id": "1", "name": "search_energy_tips", "args": {"query": "winter"}}],
+    )
+    sample_results = [
+        {
+            "test_id": "seasonal_smart_home_12",
+            "category": "Seasonal Automation",
+            "question": TEST_CASES[-1]["question"],
+            "expected_tools": ["search_energy_tips"],
+            "expected_response": TEST_CASES[-1]["expected_response"],
+            "response": {
+                "messages": [
+                    HumanMessage(content=TEST_CASES[-1]["question"]),
+                    ai_call,
+                    ToolMessage(content='{"tips": []}', name="search_energy_tips", tool_call_id="1"),
+                    AIMessage(content="Set winter thermostat to 68F home / 62F asleep and save $180/yr."),
+                ]
+            },
+        }
+    ]
+    report = generate_evaluation_report(sample_results, judge=MockJudge())
+    assert report["summary_metrics"]["pass_rate"] == 1.0
+    assert report["summary_metrics"]["overall_combined_score"] >= 0.95
+
+
+def test_published_metrics_artifacts_integrity():
+    assert len(TEST_CASES) == 12
+    metrics_path = REPO_ROOT / "docs" / "metrics" / "evaluation_summary_metrics.json"
+    data = json.loads(metrics_path.read_text(encoding="utf-8"))
+    assert data["ablation_benchmark"]["v2_optimized"]["pass_rate_pct"] == 100.0
+    assert data["ablation_benchmark"]["v2_optimized"]["overall_combined_pct"] == 95.8
